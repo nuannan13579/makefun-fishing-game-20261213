@@ -17,7 +17,9 @@ export function lerp(a, b, t) { return a + (b - a) * t; }
 export function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
 export function mixColor(c1, c2, t) {
-  const p = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  const p = (c) => c.startsWith('rgb')
+    ? c.match(/\d+/g).slice(0, 3).map(Number)
+    : [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
   const a = p(c1), b = p(c2);
   const m = a.map((v, i) => Math.round(lerp(v, b[i], clamp(t, 0, 1))));
   return `rgb(${m[0]},${m[1]},${m[2]})`;
@@ -268,7 +270,7 @@ export function drawLily(ctx, x, y, r, flower) {
   ctx.fillStyle = 'rgba(63,130,84,0.92)';
   ctx.beginPath();
   ctx.moveTo(x, y);
-  ctx.arc(x, y, r, 0.5, Math.PI * 2 - 0.35);
+  ctx.arc(x, y, r, 0.32, Math.PI * 2 - 0.18);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = 'rgba(30,80,50,0.5)';

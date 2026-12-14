@@ -208,16 +208,18 @@ function strike() {
   }
   if (G.phase !== 'bite') return;
   const { bite, distance01 } = G.wait;
+  const perfectStrike = G.bite.timer > G.bite.window * 0.6;
   G.bite = null;
   G.phase = 'fight';
   G.fight = {
     ...bite, distance01,
-    progress: 0.22, tension: 0.25, danger: 0,
+    progress: perfectStrike ? 0.34 : 0.22, tension: perfectStrike ? 0.14 : 0.25, danger: 0,
     runTimer: rand(1.6, 3), running: 0, fishX: G.bobber.x, fishY: WATER_Y + 66,
     thrash: 0, clickTimer: 0,
   };
   sfx.hook();
-  say(`Hooked! Something ${bite.sp.rarity >= 2 ? 'serious' : 'lively'} is on the line…`, 2.4);
+  say(perfectStrike ? 'Perfect strike! You start the fight ahead.' : `Hooked! Something ${bite.sp.rarity >= 2 ? 'serious' : 'lively'} is on the line…`, 2.4);
+  if (perfectStrike) sparkle(G.bobber.x, WATER_Y - 18, 12, '#ffd94e');
 }
 function missBite() {
   G.phase = 'idle'; G.bobber = null; G.wait = null; G.bite = null;
@@ -432,9 +434,9 @@ function update(dt) {
 // ---------------------------------------------------------------- sky / palette
 function darkness(hour) {
   // 0 = full day, 1 = full night
-  if (hour >= 8 && hour <= 17) return 0;
+  if (hour >= 8 && hour <= 18) return 0;
   if (hour >= 21 || hour <= 4.5) return 1;
-  if (hour > 17) return clamp((hour - 17) / 4, 0, 1);
+  if (hour > 18) return clamp((hour - 18) / 3, 0, 1);
   return clamp(1 - (hour - 4.5) / 3.5, 0, 1);
 }
 function duskGlow(hour) {
@@ -511,7 +513,8 @@ function drawScene(p) {
   }
 
   // clouds
-  ctx.fillStyle = `rgba(255,255,255,${0.75 - p.dark * 0.55})`;
+  ctx.fillStyle = mixColor('#ffffff', '#f6bd8f', p.glow * 0.85);
+  ctx.globalAlpha = 0.78 - p.dark * 0.55;
   for (let i = 0; i < 6; i++) {
     const cx = ((i * 263 + G.t * (6 + i * 2)) % (W + 260)) - 130;
     const cy = 52 + (i % 3) * 44 + Math.sin(i * 4) * 8;
@@ -522,6 +525,7 @@ function drawScene(p) {
     ctx.ellipse(cx + 42 * s, cy + 5 * s, 44 * s, 14 * s, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.globalAlpha = 1;
 
   // distant hills, two parallax layers
   hillLayer(p.hill, WATER_Y - 118, 46, 0.0042, 1.7);
@@ -616,8 +620,8 @@ function drawScene(p) {
   drawReeds(ctx, 1246, WATER_Y + 30, 8, G.t + 2, mixColor('#4a8a5f', '#17334a', p.dark), 70);
 
   // boat when the bay is open (anchored, decorative) / river rowboat
-  if (S.zone === 2) drawBoat(ctx, 1085, WATER_Y - 4, G.t, 2);
-  else if (S.zone === 1) drawBoat(ctx, 1120, WATER_Y - 2, G.t, 1);
+  if (S.zone === 2) drawBoat(ctx, 1085, WATER_Y + 6, G.t, 2);
+  else if (S.zone === 1) drawBoat(ctx, 1120, WATER_Y + 8, G.t, 1);
 
   // jumping fish
   for (const j of G.jumpers) {
@@ -1021,7 +1025,7 @@ function drawActionBar() {
     ctx.fillText('Watch the bobber… strike on the big dip!', W / 2, H - 62);
   } else if (G.phase === 'fight' && G.fight) {
     const f = G.fight;
-    const x = W / 2 - 300, y = H - 128, w = 600;
+    const x = W / 2 - 148, y = H - 128, w = 580;
     ctx.fillStyle = 'rgba(10,26,40,0.85)';
     rr(ctx, x - 16, y - 14, w + 32, 104, 16); ctx.fill();
     ctx.strokeStyle = f.tension > rod().safe ? 'rgba(255,110,100,0.9)' : 'rgba(160,205,225,0.4)';
@@ -1384,7 +1388,7 @@ function drawTitle() {
   buttons.length = 0;
   ctx.save();
   const grad = ctx.createLinearGradient(0, 0, 0, 380);
-  grad.addColorStop(0, 'rgba(8,22,38,0.62)');
+  grad.addColorStop(0, 'rgba(8,22,38,0.34)');
   grad.addColorStop(1, 'rgba(8,22,38,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, 380);
@@ -1518,9 +1522,9 @@ function stageShot() {
   G.weather = WEATHERS[1];
   if (SHOT === 'title') {
     G.screen = 'title';
-    G.hour = 18.75;
-    G.jumpers.push({ sp: SPECIES[3], x: 740, t: 0.55, dur: 1.7, len: 104 });
-    G.jumpers.push({ sp: SPECIES[1], x: 960, t: 0.3, dur: 1.7, len: 76 });
+    G.hour = 18.55;
+    G.jumpers.push({ sp: SPECIES[3], x: 880, t: 0.55, dur: 1.7, len: 104 });
+    G.jumpers.push({ sp: SPECIES[1], x: 1040, t: 0.3, dur: 1.7, len: 76 });
   } else if (SHOT === 'fight') {
     S.zones = [true, true, true]; S.zone = 1; S.rod = 2; S.coins = 486;
     S.bait = { crumb: 4, worm: 6, corn: 2, fly: 7, spinner: 5, shrimp: 0 };
